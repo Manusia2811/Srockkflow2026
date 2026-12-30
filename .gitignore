@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+dist/
+.wrangler/
+.dev.vars*
+outputs/
+
+vendor/

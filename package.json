@@ -1,0 +1,1 @@
+{"name":"stockflow-inventaris","version":"1.0.0","private":true,"type":"module","engines":{"node":">=22.13"},"scripts":{"build":"node scripts/build.mjs","start":"node scripts/build.mjs && node --env-file-if-exists=.env server.mjs","test":"node scripts/build.mjs && node --test tests/api.test.mjs","validate":"node scripts/validate-artifact.mjs"}}
