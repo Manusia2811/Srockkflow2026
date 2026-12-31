@@ -1,39 +1,62 @@
-# StockFlow — Sistem Inventaris Barang
+# StockFlow — Sistem Inventaris Barang (PHP + MongoDB)
 
-Rekonstruksi baru berdasarkan catatan revisi yang diberikan. File sumber lama tidak tersedia, sehingga skema asli tidak disalin. Data awal versi online adalah data contoh; tidak ada data gudang asli.
+Aplikasi manajemen inventaris barang berbasis **PHP** dan **MongoDB**.
 
-## Versi online / Node.js
-Node.js minimal 22.13. Tidak ada dependency npm. Salin .env.example ke .env; ubah ADMIN_USERNAME dan ADMIN_PASSWORD (jangan pakai password sungguhan untuk demo publik). Jalankan:
-    npm test
-    npm start
-Buka http://localhost:3000. SQLite lokal dibuat otomatis. Cloudflare Worker/D1 dipakai untuk versi online; DEMO_MODE=true menghasilkan workspace data contoh terisolasi tiap login. Login online ditentukan oleh secret lingkungan hosting, bukan credential hardcoded.
+## Persyaratan
+- PHP 8.1+
+- Composer
+- Ekstensi PHP `mongodb`
+- MongoDB 6+ berjalan lokal atau di server yang disetujui
 
-## Versi PHP + MongoDB (untuk tugas yang mewajibkan PHP)
-Persyaratan: PHP 8.1+, Composer, ekstensi PHP mongodb yang sesuai, MongoDB 6+ yang berjalan lokal atau server yang disetujui. Gunakan .env yang sama; set MONGODB_URI, MONGODB_DATABASE, ADMIN_USERNAME, ADMIN_PASSWORD minimal 8 karakter. Jangan commit .env.
-Dari root proyek:
-    cd php
-    composer install
-    php setup.php
-    cd ..
-    php -S 127.0.0.1:8000 -t public php/router.php
-Buka http://127.0.0.1:8000. Versi ini memakai collection users (password_hash/password_verify), PHP session dengan cookie HttpOnly/SameSite, session_regenerate_id, guard API dan .env. Tidak menggunakan Worker/D1. URL berbeda dengan versi online.
-Setup membuat user bila belum ada; tidak menimpa password user lama. Untuk database lama, **backup dahulu**. Sesuaikan field lama dengan kode, nama, kategori, stok, satuan, lokasi dan field deletedAt; jangan jalankan migrasi pada database asli sebelum review. Setup mengisi deletedAt:null jika belum ada, membuat indeks unik case-insensitive parsial uq_barang_kode_ci_active terlebih dahulu, lalu melepas indeks lama uq_barang_kode_ci. Jika duplikasi aktif, perbaiki data sebelum setup. Indeks aktif baru melindungi restore dari benturan kode. PHP/MongoDB tidak terinstal pada lingkungan pembuatan, sehingga varian ini belum diuji runtime; uji di lingkungan PHP sebelum menyerahkan sebagai versi PHP final.
+## Cara Menjalankan
+1. Salin `.env.example` ke `.env`, lalu sesuaikan:
+   - `ADMIN_USERNAME`
+   - `ADMIN_PASSWORD` (**minimal 8 karakter**)
+   - `MONGODB_URI` (default: `mongodb://127.0.0.1:27017`)
+   - `MONGODB_DATABASE` (default: `stockflow`)
+   Jangan commit file `.env`.
+2. Pastikan layanan MongoDB (`mongod`) sudah berjalan.
+3. Install dependency Composer dan jalankan setup database:
+   ```bash
+   cd php
+   composer install
+   php setup.php
+   cd ..
+   ```
+   `setup.php` membuat user admin (jika belum ada, tidak menimpa password lama), mengisi `deletedAt: null` pada data yang belum punya field tersebut, dan membuat indeks unik case-insensitive parsial `uq_barang_kode_ci_active`.
+4. Jalankan server PHP **dari root proyek**:
+   ```bash
+   php -S localhost:8000 -t public php/router.php
+   ```
+5. Buka `http://localhost:8000` di browser (otomatis diarahkan ke `/dashboard.php` / `/login.php`).
 
-## Halaman dan fitur
-- /login: validasi inline, login, logout.
-- /dashboard: statistik, stok rendah, API Open-Meteo JSON cuaca Ponorogo.
-- /inventaris: CRUD, pencarian/filter, tombol +/− stok dengan loading.
-- /laporan: memuat data dari API, filter, tombol cetak atau simpan PDF menggunakan dialog print browser (pilih Save as PDF).
-- /arsip: soft delete (deletedAt), restore; data yang sudah diarsipkan tidak ditampilkan pada inventaris aktif.
-Semua halaman memiliki URL berbeda dengan HTML/JS bersama; mode PHP menggunakan .php di tiap URL. Tidak ada hard delete barang.
+## Halaman dan Fitur
+- `/login.php`: validasi inline, login, logout (PHP session cookie `HttpOnly` & `SameSite=Strict`).
+- `/dashboard.php`: statistik inventaris, daftar stok menipis/habis, cuaca Ponorogo dari Open-Meteo API.
+- `/inventaris.php`: CRUD barang, pencarian/filter status, tombol `−`/`+` stok, **Arsipkan** (soft delete), dan **Hapus** permanen.
+- `/laporan.php`: memuat data aktif dari API, filter, tombol cetak / simpan PDF lewat dialog print browser.
+- `/arsip.php`: daftar barang yang diarsipkan (`deletedAt`), tombol **Pulihkan**, dan tombol **Hapus** permanen.
 
-## HTTP API (Worker; PHP memakai padanan /api/barang.php?id=...&action=...)
-POST /api/login; POST /api/logout; GET /api/session; GET /api/barang; POST /api/barang; PUT /api/barang/:id; PATCH /api/barang/:id/stok (delta bilangan bulat, bukan nol); DELETE /api/barang/:id (soft delete); PATCH /api/barang/:id/restore.
-Validasi client/server menolak whitespace kosong, stok pecahan, delta pecahan dan stok negatif. Error inline pada modal dan login; pesan network ramah; tombol Coba lagi pada gagal load data. Tombol aksi dinonaktifkan saat operasi; form menjadi satu kolom pada layar kecil.
+## HTTP API (PHP)
+- `POST /api/login.php`
+- `POST /api/logout.php`
+- `GET /api/session.php`
+- `GET /api/barang.php`
+- `POST /api/barang.php`
+- `PUT /api/barang.php?id=<id>`
+- `PATCH /api/barang.php?id=<id>&action=stok` (body: `{ "delta": <int bukan 0> }`)
+- `DELETE /api/barang.php?id=<id>` (soft delete / arsip)
+- `PATCH /api/barang.php?id=<id>&action=restore` (pulihkan arsip)
+- `DELETE /api/barang.php?id=<id>&action=permanen` (hapus permanen, tidak terbatas stok `0`)
 
-## Pengujian dan batasan
-npm test: login salah/benar, proteksi endpoint, spasi kosong, stok/delta pecahan, CRUD, kode unik tanpa beda kapital, penolakan stok negatif, archive, reuse kode, benturan restore, restore berhasil, isolasi demo, logout dan route halaman. npm run validate memverifikasi build. Uji otomatis memakai adapter SQLite lokal, bukan MongoDB. External API live tergantung jaringan; jika gagal tampilan menampilkan error dan Perbarui.
-Proyek akademik; sebelum produksi tambahkan pembatasan login, kebijakan retensi demo, TLS, manajemen akun dan monitoring. Jangan masukkan data pribadi riil pada demo.
-
-## GitHub publik
-Buat repositori Public (misalnya stockflow-inventaris), ekstrak ZIP, jalankan git init; git add .; git commit -m "Initial StockFlow project"; git branch -M main; git remote add origin https://github.com/USERNAME/stockflow-inventaris.git; git push -u origin main. Pastikan .env, vendor, node_modules, database dan file konfigurasi sensitif tidak ikut. Setiap anggota harus melakukan commit kontribusi nyata lewat akun masing-masing. Repositori GitHub belum dibuat; hosting online terpisah.
+## Cek Database (MongoDB)
+```bash
+mongosh
+```
+```js
+use stockflow
+show collections
+db.barang.find().pretty()
+db.users.find({}, { passwordHash: 0 }).pretty()
+db.barang.getIndexes()
+```

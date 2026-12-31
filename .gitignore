@@ -1,12 +1,6 @@
-node_modules/
 .env
 .env.*
 !.env.example
+vendor/
 *.db
 *.db-*
-dist/
-.wrangler/
-.dev.vars*
-outputs/
-
-vendor/
