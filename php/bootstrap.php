@@ -18,13 +18,19 @@ function input():array {
  try{$v=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);}catch(Throwable $e){err('JSON tidak valid.');}
  if(!is_array($v)||array_is_list($v))err('Data tidak valid.');return $v;
 }
+function isHttps():bool{
+ if(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')return true;
+ if(strtolower(trim(explode(',',$_SERVER['HTTP_X_FORWARDED_PROTO']??'')[0]))==='https')return true;
+ if(str_contains($_SERVER['HTTP_CF_VISITOR']??'','"https"'))return true;
+ return false;
+}
 function startSession():void{
- ini_set('session.use_strict_mode','1');session_set_cookie_params(['httponly'=>true,'secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','samesite'=>'Strict','path'=>'/']);session_start();
+ ini_set('session.use_strict_mode','1');session_set_cookie_params(['httponly'=>true,'secure'=>isHttps(),'samesite'=>'Strict','path'=>'/']);session_start();
 }
 function protect():void{if(empty($_SESSION['username']))err('Sesi berakhir. Silakan login.',401);}
 function originCheck():void{
  if(!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)&&isset($_SERVER['HTTP_ORIGIN'])){
- $protocol=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http';
+ $protocol=isHttps()?'https':'http';
  if($_SERVER['HTTP_ORIGIN']!==$protocol.'://'.($_SERVER['HTTP_HOST']??''))err('Origin tidak diizinkan.',403);
  }}
 function textValid(mixed $v,int $max):bool{return is_string($v)&&trim($v)!==''&&strlen(trim($v))<=$max;}

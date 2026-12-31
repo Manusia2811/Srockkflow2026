@@ -1,0 +1,44 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/barang/:id/:action",
+      "destination": "/api/barang?id=:id&action=:action"
+    },
+    {
+      "source": "/api/barang/:id",
+      "destination": "/api/barang?id=:id"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/inventaris",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/laporan",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/arsip",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ]
+}
