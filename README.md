@@ -8,7 +8,7 @@ Aplikasi manajemen inventaris barang berbasis **PHP** dan **MongoDB**.
 - Ekstensi PHP `mongodb`
 - MongoDB 6+ berjalan lokal atau di server yang disetujui
 
-## Cara Menjalankan
+## Cara Menjalankan Kode Program
 1. Salin `.env.example` ke `.env`, lalu sesuaikan:
    - `ADMIN_USERNAME`
    - `ADMIN_PASSWORD` (**minimal 8 karakter**)
@@ -30,7 +30,7 @@ Aplikasi manajemen inventaris barang berbasis **PHP** dan **MongoDB**.
    ```
 5. Buka `http://localhost:8000` di browser (otomatis diarahkan ke `/dashboard.php` / `/login.php`).
 
-## Halaman dan Fitur
+## Halaman dan Fitur Aplikasi
 - `/login.php`: validasi inline, login, logout (PHP session cookie `HttpOnly` & `SameSite=Strict`).
 - `/dashboard.php`: statistik inventaris, daftar stok menipis/habis, cuaca Ponorogo dari Open-Meteo API.
 - `/inventaris.php`: CRUD barang, pencarian/filter status, tombol `−`/`+` stok, **Arsipkan** (soft delete), dan **Hapus** permanen.
