@@ -17,7 +17,7 @@ let data = [],
   loadError = "",
   timer;
 const pages = {
-  dashboard: ["Ringkasan", "Ringkasan persediaan dan kondisi stok"],
+  dashboard: ["Dashboard", "Ringkasan persediaan dan kondisi stok"],
   inventaris: [
     "Inventaris barang",
     "Kelola barang, kode, lokasi, dan jumlah stok",
